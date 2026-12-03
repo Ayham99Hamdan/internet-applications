@@ -1,0 +1,5 @@
+BEFORE indexes (300 runs each, direct SQL, local MySQL 8.0.46, 300k orders, user with 15 000 orders)
+my orders page (heavy user)    p50= 16.484 ms  p95= 28.069 ms  p99= 29.683 ms
+open-order check NOT IN        p50= 15.079 ms  p95= 25.540 ms  p99= 27.016 ms
+open-order check IN (new)      p50= 14.444 ms  p95= 19.320 ms  p99= 22.778 ms
+category active products       p50=  0.456 ms  p95=  0.784 ms  p99=  1.401 ms

@@ -1,0 +1,5 @@
+AFTER indexes
+my orders page (heavy user)    p50=  0.198 ms  p95=  0.367 ms  p99=  0.412 ms
+open-order check NOT IN        p50= 18.366 ms  p95= 29.443 ms  p99= 33.558 ms
+open-order check IN (new)      p50=  0.108 ms  p95=  0.149 ms  p99=  0.246 ms
+category active products       p50=  0.580 ms  p95=  0.725 ms  p99=  0.798 ms

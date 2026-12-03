@@ -1,0 +1,110 @@
+
+syntax = "proto3";
+
+package inventory.v1;
+
+option go_package = "inventory-service/cmd/server/proto/inventory/v1;inventoryv1";
+option php_namespace = "App\\Grpc\\Inventory\\V1";
+
+service InventoryService {
+  rpc CreateInventoryItem(CreateInventoryItemRequest)
+      returns (CreateInventoryItemResponse);
+
+  rpc AddStock(AddStockRequest)
+      returns (StockOperationResponse);
+
+  rpc RemoveStock(RemoveStockRequest)
+      returns (StockOperationResponse);
+
+  rpc GetAvailableStock(GetAvailableStockRequest)
+      returns (GetAvailableStockResponse);
+
+  rpc GetAvailableStocks(GetAvailableStocksRequest)
+      returns (GetAvailableStocksResponse);
+
+  rpc ReserveStock(ReserveStockRequest)
+      returns (ReserveStockResponse);
+
+  rpc ConfirmReservation(ReservationRequest)
+      returns (ReservationResponse);
+
+  rpc ReleaseReservation(ReservationRequest)
+      returns (ReservationResponse);
+}
+
+message CreateInventoryItemRequest {
+  uint64 product_id = 1;
+}
+
+message CreateInventoryItemResponse {
+  uint64 inventory_item_id = 1;
+  uint64 product_id = 2;
+}
+
+message AddStockRequest {
+  uint64 product_id = 1;
+  uint64 quantity = 2;
+  string idempotency_key = 3;
+  string notes = 4;
+}
+
+message RemoveStockRequest {
+  uint64 product_id = 1;
+  uint64 quantity = 2;
+  string idempotency_key = 3;
+  string notes = 4;
+}
+
+message StockOperationResponse {
+  uint64 product_id = 1;
+  uint64 quantity_on_hand = 2;
+  uint64 quantity_reserved = 3;
+  uint64 available_quantity = 4;
+}
+
+message GetAvailableStockRequest {
+  uint64 product_id = 1;
+}
+
+message GetAvailableStockResponse {
+  uint64 product_id = 1;
+  uint64 available_quantity = 2;
+}
+
+message ReservationItem {
+  uint64 product_id = 1;
+  uint64 quantity = 2;
+}
+
+message ReserveStockRequest {
+  uint64 order_id = 1;
+  repeated ReservationItem items = 2;
+}
+
+message ReserveStockResponse {
+  uint64 reservation_id = 1;
+  string status = 2;
+  string expires_at = 3;
+}
+
+message ReservationRequest {
+  uint64 order_id = 1;
+}
+
+message ReservationResponse {
+  uint64 reservation_id = 1;
+  string status = 2;
+}
+
+message GetAvailableStocksRequest {
+  repeated uint64 product_ids = 1;
+}
+
+message StockItem {
+  uint64 product_id = 1;
+  uint64 available_quantity = 2;
+}
+
+message GetAvailableStocksResponse {
+  repeated StockItem items = 1;
+}

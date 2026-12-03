@@ -1,0 +1,43 @@
+cat > .gitignore <<'EOF'
+# Environment and secrets
+.env
+.env.*
+!.env.example
+
+# Zip files
+*.zip
+
+# macOS
+.DS_Store
+
+# Laravel
+/app/vendor/
+/app/node_modules/
+/app/.phpunit.cache/
+/app/storage/*.key
+/app/storage/logs/*
+/app/bootstrap/cache/*.php
+/app/public/storage
+
+# Dependencies and generated files
+/inventory-service/vendor/
+/inventory-service/tmp/
+
+# IDE
+.idea/
+.vscode/
+
+# Logs
+*.log
+# Backups and database dumps
+/ecommerce-backup/
+/**/*.sql
+/**/*.sql.gz
+/**/*.dump
+/**/*.bak
+
+# Archives
+*.zip
+*.tar
+*.tar.gz
+EOF

@@ -1,0 +1,14 @@
+
+=== warmup  (VUs=50, users=50, ETag=off) ===
+endpoint (ms)           p50     p95     p99     avg
+ALL REQUESTS          5052.0 12088.7 12268.7  5788.6
+catalog              11416.2 12290.7 12310.0  9241.1
+categories           10676.0 11456.0 11469.6  8583.7
+category_products     9319.9 12140.2 12215.5  8455.1
+product_show          9718.2 11714.5 11978.8  8290.7
+my_orders            10315.1 12059.2 12069.2  7886.3
+user_data            11760.4 12106.9 12118.8 10366.4
+requests/s: 2.3   total: 141
+failed requests: 0.00 %
+200 with body: 89   304 empty: 0
+data received: 20.1 MB

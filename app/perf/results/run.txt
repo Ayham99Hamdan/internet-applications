@@ -1,0 +1,14 @@
+
+=== run  (VUs=50, users=50, ETag=off) ===
+endpoint (ms)           p50     p95     p99     avg
+ALL REQUESTS          1723.0  5876.9  7696.1  2193.3
+catalog               1800.0  5897.7  7966.7  2297.1
+categories            1762.2  5207.2  7268.0  2199.0
+category_products     1652.0  6211.0  8024.0  2237.7
+product_show          1843.2  5716.8  6696.3  2412.3
+my_orders             1658.3  6097.7  7478.6  2151.7
+user_data             1835.4  5994.2  7811.6  2247.6
+requests/s: 14.9   total: 1355
+failed requests: 0.00 %
+200 with body: 1303   304 empty: 0
+data received: 333.5 MB

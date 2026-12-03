@@ -1,0 +1,276 @@
+services:
+  redis:
+    image: redis:7-alpine
+    container_name: ecommerce-redis
+    restart: unless-stopped
+    command: redis-server --appendonly yes
+    volumes:
+      - redis_data:/data
+    networks:
+      - ecommerce-network
+  mariadb-primary:
+    image: mariadb:11.4
+    container_name: ecommerce-mariadb-primary
+    restart: unless-stopped
+    environment:
+      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
+      MARIADB_DATABASE: ecommerce
+      MARIADB_USER: ecommerce
+      MARIADB_PASSWORD: ${DB_PASSWORD}
+    ports:
+      - "3311:3306"
+    volumes:
+      - mariadb_primary_data:/var/lib/mysql
+      - ./docker/mariadb/primary/my.cnf:/etc/mysql/conf.d/my.cnf:ro
+    networks:
+      - ecommerce-network
+
+  mariadb-replica:
+    image: mariadb:11.4
+    container_name: ecommerce-mariadb-replica
+    restart: unless-stopped
+    environment:
+      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
+    ports:
+      - "3312:3306"
+    volumes:
+      - mariadb_replica_data:/var/lib/mysql
+      - ./docker/mariadb/replica/my.cnf:/etc/mysql/conf.d/my.cnf:ro
+    depends_on:
+      - mariadb-primary
+    networks:
+      - ecommerce-network
+  
+  inventory-service:
+    build:
+      context: ./inventory-service
+      dockerfile: Dockerfile
+    container_name: ecommerce-inventory-service
+    restart: unless-stopped
+    environment:
+      APP_ENV: production
+      DB_HOST: mariadb-primary
+      DB_PORT: 3306
+      DB_USER: inventory_user
+      DB_PASSWORD: ${INVENTORY_DB_PASSWORD}
+      DB_NAME: inventory
+      DB_MAX_IDLE_CONNS: 10
+      DB_MAX_OPEN_CONNS: 100
+      DB_CONN_MAX_LIFETIME: 5
+    ports:
+      - "50051:50051"
+    depends_on:
+      - mariadb-primary
+    networks:
+      - ecommerce-network
+
+  app1:
+    build:
+      context: ./app
+      dockerfile: Dockerfile
+    image: ecommerce-app:latest
+    container_name: ecommerce-app1
+    restart: unless-stopped
+
+    command: php artisan serve --host=0.0.0.0 --port=8000
+    volumes:
+      - ./app:/var/www
+      - ./.env.docker:/var/www/.env:ro
+      - ecommerce_shared_storage:/var/www/storage/app/public
+    depends_on:
+      - mariadb-primary
+      - mariadb-replica
+      - redis
+    networks:
+      - ecommerce-network
+
+  app2:
+    image: ecommerce-app:latest
+    container_name: ecommerce-app2
+    restart: unless-stopped
+
+    command: php artisan serve --host=0.0.0.0 --port=8000
+    volumes:
+      - ./app:/var/www
+      - ./.env.docker:/var/www/.env:ro
+      - ecommerce_shared_storage:/var/www/storage/app/public
+    depends_on:
+      - mariadb-primary
+      - mariadb-replica
+      - redis
+    networks:
+      - ecommerce-network
+
+  app3:
+    image: ecommerce-app:latest
+    container_name: ecommerce-app3
+    restart: unless-stopped
+
+    command: php artisan serve --host=0.0.0.0 --port=8000
+    volumes:
+      - ./app:/var/www
+      - ./.env.docker:/var/www/.env:ro
+      - ecommerce_shared_storage:/var/www/storage/app/public
+    depends_on:
+      - mariadb-primary
+      - mariadb-replica
+      - redis
+    networks:
+      - ecommerce-network
+
+  nginx:
+    image: nginx:alpine
+    container_name: ecommerce-nginx
+    restart: unless-stopped
+    ports:
+      - "8080:80"
+    volumes:
+      - ./docker/nginx/conf.d:/etc/nginx/conf.d:ro
+    depends_on:
+      - app1
+      - app2
+      - app3
+    networks:
+      - ecommerce-network
+
+  rabbitmq:
+    image: rabbitmq:4-management
+    container_name: ecommerce-rabbitmq
+    restart: unless-stopped
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_DEFAULT_USER}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_DEFAULT_PASS}
+      RABBITMQ_DEFAULT_VHOST: ${RABBITMQ_VHOST}
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - ecommerce-network
+
+  worker1:
+      image: ecommerce-app:latest
+      container_name: ecommerce-worker1
+      restart: unless-stopped
+      env_file:
+        - .env.docker
+      command: php artisan queue:work rabbitmq --queue=orders --tries=4 -v
+      volumes:
+        - ./app:/var/www
+        - ./.env.docker:/var/www/.env:ro
+      depends_on:
+        - mariadb-primary
+        - mariadb-replica
+        - redis
+        - rabbitmq
+      networks:
+        - ecommerce-network
+
+  worker2:
+    image: ecommerce-app:latest
+    container_name: ecommerce-worker2
+    restart: unless-stopped
+
+    command: php artisan queue:work rabbitmq --queue=orders --tries=4 -v
+    volumes:
+      - ./app:/var/www
+      - ./.env.docker:/var/www/.env:ro
+    depends_on:
+      - mariadb-primary
+      - mariadb-replica
+      - redis
+      - rabbitmq
+    networks:
+      - ecommerce-network
+
+  worker3:
+    image: ecommerce-app:latest
+    container_name: ecommerce-worker3
+    restart: unless-stopped
+
+    command: php artisan queue:work rabbitmq --queue=orders --tries=4 -v
+    volumes:
+      - ./app:/var/www
+      - ./.env.docker:/var/www/.env:ro
+    depends_on:
+      - mariadb-primary
+      - mariadb-replica
+      - redis
+      - rabbitmq
+    networks:
+      - ecommerce-network
+
+  reverb:
+    image: ecommerce-app:latest
+    container_name: ecommerce-reverb
+    restart: unless-stopped
+
+    command: php artisan reverb:start --host=0.0.0.0 --port=8081
+    ports:
+      - "8081:8081"
+    volumes:
+      - ./app:/var/www
+      - ./.env.docker:/var/www/.env:ro
+    depends_on:
+      - redis
+    networks:
+      - ecommerce-network
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: ecommerce-prometheus
+    restart: unless-stopped
+    volumes:
+      - ./docker/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+    ports:
+      - "9090:9090"
+    networks:
+      - ecommerce-network
+
+  grafana:
+    image: grafana/grafana:latest
+    container_name: ecommerce-grafana
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    volumes:
+      - grafana_data:/var/lib/grafana
+    networks:
+      - ecommerce-network
+    depends_on:
+      - prometheus
+  cadvisor:
+    image: gcr.io/cadvisor/cadvisor:latest
+    container_name: ecommerce-cadvisor
+    restart: unless-stopped
+    ports:
+      - "8082:8080"
+    volumes:
+      - /:/rootfs:ro
+      - /var/run:/var/run:ro
+      - /sys:/sys:ro
+      - /var/lib/docker:/var/lib/docker:ro
+      - /dev/disk:/dev/disk:ro
+    networks:
+      - ecommerce-network
+
+
+volumes:
+  mariadb_primary_data:
+  mariadb_replica_data:
+  redis_data:
+  rabbitmq_data:
+  ecommerce_shared_storage:
+  prometheus_data:
+  grafana_data:
+
+networks:
+  ecommerce-network:
+    driver: bridge
+
